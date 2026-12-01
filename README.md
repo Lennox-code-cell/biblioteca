@@ -1,20 +1,48 @@
-# Biblioteca
+# Biblioteca — Sistema de Gerenciamento de Biblioteca
+
+[![Java CI](https://github.com/Lennox-code-cell/biblioteca/actions/workflows/java-ci.yml/badge.svg)](https://github.com/Lennox-code-cell/biblioteca/actions/workflows/java-ci.yml)
+![Java 25](https://img.shields.io/badge/Java-25-orange?logo=openjdk)
+![MySQL](https://img.shields.io/badge/MySQL-8-blue?logo=mysql&logoColor=white)
+[![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green)](LICENSE)
 
 [English version](README.en.md)
 
-Sistema desktop de gerenciamento de biblioteca desenvolvido em **Java 25**, com **Swing**, **JDBC** e **MySQL**. O projeto aplica separação de responsabilidades inspirada no padrão MVC e utiliza Maven para dependências, compilação e testes.
+Aplicação desktop em **Java + Swing + MySQL** para controlar o acervo, os leitores e os empréstimos de uma biblioteca: cadastro de livros e exemplares, registro de empréstimos e devoluções, identificação automática de atrasos e relatórios por período.
 
-> Projeto acadêmico em evolução. Consulte a documentação antes de configurar o banco ou executar a aplicação.
+![Tela de empréstimos](docs/screenshots/emprestimos.png)
+
+## O que este projeto demonstra
+
+- **Arquitetura em camadas** (View → Controller → DAO → banco), inspirada em MVC e no padrão DAO, com responsabilidades bem separadas.
+- **JDBC puro** com `PreparedStatement` e **transações** (`commit`/`rollback`) nas operações que alteram mais de uma tabela, como empréstimo e devolução.
+- **Modelagem relacional** com chaves estrangeiras, restrições `UNIQUE` e `CHECK` e índices para as consultas de relatório.
+- **Interface responsiva**: as consultas ao banco rodam fora da thread de eventos do Swing, então a tela não trava.
+- **Validações de domínio**, como CPF e ISBN, cobertas por testes unitários.
+- **Testes automatizados** com JUnit 5 e **integração contínua** com GitHub Actions a cada push e pull request.
+- **Configuração segura**: as credenciais vêm de variáveis de ambiente e nunca ficam no código.
 
 ## Funcionalidades
 
-- Cadastro e gerenciamento de autores e categorias.
-- Cadastro e gerenciamento de livros e exemplares físicos.
-- Cadastro e gerenciamento de leitores.
-- Registro de empréstimos e devoluções.
-- Consulta de empréstimos ativos e atrasados.
-- Relatórios filtrados por período e situação.
-- Validações de dados, incluindo CPF e ISBN.
+| Módulo | O que faz |
+|---|---|
+| Autores e categorias | Cadastro, edição e exclusão |
+| Livros | Cadastro com ISBN validado, autor, categoria, editora e ano |
+| Exemplares | Controle de cada cópia física e da sua situação (disponível, emprestado) |
+| Leitores | Cadastro com CPF validado e situação ativa/inativa |
+| Empréstimos | Empréstimo, devolução e destaque visual de atrasos |
+| Relatórios | Filtro por período e situação, com total de registros |
+
+Nas telas abaixo, o banco foi preenchido com cerca de mil autores e 10 mil exemplares importados do catálogo aberto [Open Library](https://openlibrary.org), para testar o sistema com volume real de dados.
+
+## Telas
+
+| Relatórios por período | Acervo de livros |
+|---|---|
+| ![Relatórios](docs/screenshots/relatorios.png) | ![Livros](docs/screenshots/livros.png) |
+
+| Exemplares e situação |
+|---|
+| ![Exemplares](docs/screenshots/exemplares.png) |
 
 ## Tecnologias
 
@@ -22,114 +50,74 @@ Sistema desktop de gerenciamento de biblioteca desenvolvido em **Java 25**, com 
 |---|---|
 | Java 25 | Linguagem e plataforma |
 | Swing + FlatLaf | Interface desktop |
-| JDBC | Acesso relacional |
+| JDBC | Acesso ao banco |
 | MySQL 8.0.16+ | Banco de dados |
 | Maven | Dependências e build |
 | JUnit 5 | Testes automatizados |
+| GitHub Actions | Integração contínua |
 
-## Arquitetura
-
-O código-fonte fica em `src/main/java/br/com/biblioteca`:
-
-- `model`: entidades e objetos do domínio.
-- `view`: telas e componentes Swing.
-- `controller`: validações e coordenação dos casos de uso.
-- `dao`: persistência e consultas JDBC.
-- `connection`: configuração e abertura da conexão.
-- `util`: funções auxiliares e validações.
-
-O fluxo geral é: **View → Controller → DAO → MySQL**. Consulte [docs/architecture.md](docs/architecture.md).
-
-## Requisitos
-
-- JDK 25 ou superior.
-- Maven 3.9 ou superior.
-- MySQL Server 8.0.16 ou superior.
-- Git (opcional, para clonar o projeto).
-
-## Configuração
-
-### 1. Obter o projeto
-
-```bash
-git clone https://github.com/Lennox-code-cell/biblioteca.git
-cd biblioteca
-```
-
-### 2. Preparar o banco
-
-O script inicial está em `sql/biblioteca.sql`. Ele cria o banco `biblioteca` e suas tabelas, mas **não inclui registros de demonstração**.
-
-Em uma instalação nova, execute:
-
-```bash
-mysql -u SEU_USUARIO -p < sql/biblioteca.sql
-```
-
-Se o banco já existe e contém dados, não execute o script sem revisar seu conteúdo e fazer backup. Consulte [docs/database.md](docs/database.md).
-
-### 3. Configurar as credenciais
-
-A aplicação lê as variáveis de ambiente:
-
-| Variável | Obrigatória | Descrição |
-|---|---:|---|
-| `DB_USER` | Sim | Usuário do MySQL |
-| `DB_PASSWORD` | Sim | Senha do usuário |
-| `DB_URL` | Não | URL JDBC; padrão `jdbc:mysql://127.0.0.1:3306/biblioteca` |
-
-Exemplo no PowerShell (a senha será solicitada sem ficar escrita no comando):
-
-```powershell
-$env:DB_URL = "jdbc:mysql://127.0.0.1:3306/biblioteca"
-$env:DB_USER = "biblioteca_app"
-$secure = Read-Host "Senha do MySQL" -AsSecureString
-$env:DB_PASSWORD = [System.Net.NetworkCredential]::new("", $secure).Password
-```
-
-Não publique senhas, arquivos `.env`, dumps reais ou dados pessoais. Use um usuário de banco com permissões limitadas ao schema da aplicação.
-
-## Executar
-
-Na raiz do projeto:
-
-```bash
-mvn clean test
-mvn clean package
-mvn exec:java -Dexec.mainClass=br.com.biblioteca.Main
-```
-
-No Windows, os scripts `build.cmd` e `run.bat` também podem ser utilizados.
-
-## Estrutura
+## Estrutura do código
 
 ```text
-biblioteca/
-├── docs/
-├── sql/
-├── src/
-│   ├── main/java/br/com/biblioteca/
-│   └── test/java/br/com/biblioteca/
-├── .github/workflows/
-├── pom.xml
-├── README.md
-└── README.en.md
+src/main/java/br/com/biblioteca/
+├── model/        entidades do domínio (Livro, Exemplar, Emprestimo...)
+├── view/         telas e componentes Swing
+├── controller/   validações e casos de uso
+├── dao/          persistência e consultas JDBC
+├── connection/   configuração da conexão
+└── util/         validações auxiliares (CPF, ISBN)
 ```
 
-## Testes e integração contínua
+Mais detalhes em [docs/architecture.md](docs/architecture.md) e [docs/database.md](docs/database.md).
 
-Execute `mvn clean test` localmente. O GitHub Actions também executa a suíte de testes em pushes e pull requests direcionados à branch `main`.
+## Como executar
 
-## Documentação
+**Requisitos:** JDK 25+, Maven 3.9+ e MySQL 8.0.16+.
 
-- [Arquitetura](docs/architecture.md)
-- [Banco de dados](docs/database.md)
-- [English README](README.en.md)
+1. **Clone o projeto**
 
-## Segurança
+   ```bash
+   git clone https://github.com/Lennox-code-cell/biblioteca.git
+   cd biblioteca
+   ```
 
-Se alguma credencial real já foi commitada, troque-a imediatamente. Remover a senha do código atual não apaga cópias existentes no histórico Git. A limpeza do histórico exige planejamento, backup e coordenação com todos os clones; não foi realizada nesta organização.
+2. **Crie o banco.** O script cria o banco `biblioteca` e suas tabelas (sem dados de exemplo). Se o banco já existir com dados, faça backup antes e veja [docs/database.md](docs/database.md).
 
-## Status
+   ```bash
+   mysql -u SEU_USUARIO -p < sql/biblioteca.sql
+   ```
 
-O projeto está em desenvolvimento. Funcionalidades, documentação e testes podem mudar conforme novas versões forem implementadas.
+3. **Configure as credenciais** por variáveis de ambiente:
+
+   | Variável | Obrigatória | Descrição |
+   |---|:---:|---|
+   | `DB_USER` | Sim | Usuário do MySQL |
+   | `DB_PASSWORD` | Sim | Senha do usuário |
+   | `DB_URL` | Não | Padrão: `jdbc:mysql://127.0.0.1:3306/biblioteca` |
+
+   Exemplo no PowerShell (a senha é pedida sem aparecer no comando):
+
+   ```powershell
+   $env:DB_USER = "biblioteca_app"
+   $secure = Read-Host "Senha do MySQL" -AsSecureString
+   $env:DB_PASSWORD = [System.Net.NetworkCredential]::new("", $secure).Password
+   ```
+
+4. **Rode os testes e a aplicação**
+
+   ```bash
+   mvn clean test
+   mvn exec:java -Dexec.mainClass=br.com.biblioteca.Main
+   ```
+
+   No Windows, também é possível usar `build.cmd` e `run.bat`.
+
+## Próximos passos
+
+- Ambiente com Docker Compose (MySQL + dados de demonstração) para rodar com um único comando.
+- Mais testes de integração na camada DAO.
+- Exportação de relatórios para PDF/CSV.
+
+## Licença
+
+Distribuído sob a licença MIT. Veja [LICENSE](LICENSE).
